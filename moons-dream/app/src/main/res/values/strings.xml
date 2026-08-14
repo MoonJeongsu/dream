@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">달빛 비결</string>
+    <string name="tab_dream">꿈해몽</string>
+    <string name="tab_line">손금</string>
+    <string name="tab_tojeong">토정비결</string>
+    <string name="dream_search_hint">꿈 키워드 검색</string>
+    <string name="dream_empty_query">검색어를 입력하세요</string>
+    <string name="dream_no_results">검색 결과가 없습니다</string>
+    <string name="line_detail_title">손금 상세</string>
+    <string name="tojeong_title">토정비결</string>
+    <string name="tojeong_year_hint">태어난 연도 (예: 1990)</string>
+    <string name="tojeong_month_hint">월 (1–12, 윤4월=31)</string>
+    <string name="tojeong_day_hint">일 (1–31)</string>
+    <string name="tojeong_submit">운세 보기</string>
+    <string name="tojeong_code_label">운세 코드</string>
+    <string name="tojeong_not_found">해당 코드의 운세를 찾을 수 없습니다</string>
+    <string name="tojeong_invalid_input">입력값을 확인해 주세요</string>
+    <string name="loading">불러오는 중…</string>
+</resources>

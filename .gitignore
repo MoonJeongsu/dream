@@ -1,0 +1,29 @@
+# Legacy source (reference only, not part of shipped app)
+Dream_120827/
+line_120827/
+tojeong_130124/
+
+# Store / build deliverables
+aos*/
+ios*/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Android
+**/.gradle/
+**/build/
+**/local.properties
+**/.idea/
+**/release/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cursor / local assets
+.cursor/

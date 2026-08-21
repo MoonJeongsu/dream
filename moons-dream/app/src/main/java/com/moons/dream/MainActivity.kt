@@ -1,5 +1,6 @@
 package com.moons.dream
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,8 +17,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -27,27 +31,60 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.moons.dream.ads.InterstitialAdManager
 import com.moons.dream.ui.dream.DreamScreen
 import com.moons.dream.ui.dream.DreamViewModel
 import com.moons.dream.ui.line.LineDetailScreen
 import com.moons.dream.ui.line.LineListScreen
-import com.moons.dream.ui.theme.MoonsDreamTheme
 import com.moons.dream.ui.theme.Glass
 import com.moons.dream.ui.theme.MoonGlow
 import com.moons.dream.ui.theme.MoonSilver
 import com.moons.dream.ui.theme.MoonlightBackground
+import com.moons.dream.ui.theme.MoonsDreamTheme
 import com.moons.dream.ui.tojeong.TojeongScreen
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_DREAM = "open_dream"
+    }
+
+    private var openDreamSignal by mutableIntStateOf(0)
+    private lateinit var interstitialAdManager: InterstitialAdManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as MoonsDreamApp
 
+        interstitialAdManager = InterstitialAdManager(this)
+        interstitialAdManager.preload()
+
+        NotificationHelper.ensureChannel(this)
+        if (AlarmStore(this).load().enabled) {
+            AlarmScheduler.scheduleNext(this)
+        }
+
+        if (intent?.getBooleanExtra(EXTRA_OPEN_DREAM, false) == true) {
+            openDreamSignal++
+        }
+
         setContent {
             MoonsDreamTheme {
-                MainScaffold(app)
+                MainScaffold(
+                    app = app,
+                    openDreamSignal = openDreamSignal,
+                    interstitialAdManager = interstitialAdManager,
+                )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DREAM, false)) {
+            openDreamSignal++
+            intent.removeExtra(EXTRA_OPEN_DREAM)
         }
     }
 }
@@ -59,10 +96,26 @@ private enum class MainTab(val route: String) {
 }
 
 @Composable
-private fun MainScaffold(app: MoonsDreamApp) {
+private fun MainScaffold(
+    app: MoonsDreamApp,
+    openDreamSignal: Int,
+    interstitialAdManager: InterstitialAdManager,
+) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+
+    LaunchedEffect(openDreamSignal) {
+        if (openDreamSignal > 0) {
+            navController.navigate(MainTab.Dream.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     val showBottomBar = currentRoute in setOf(
         MainTab.Dream.route,
@@ -134,12 +187,19 @@ private fun MainScaffold(app: MoonsDreamApp) {
                 val dreamViewModel: DreamViewModel = viewModel(
                     factory = remember(app) { DreamViewModelFactory(app) },
                 )
-                DreamScreen(dreamViewModel)
+                DreamScreen(
+                    viewModel = dreamViewModel,
+                    interstitialAdManager = interstitialAdManager,
+                )
             }
             composable(MainTab.Line.route) {
                 LineListScreen(
                     app = app,
-                    onLineClick = { id -> navController.navigate("line/$id") },
+                    onLineClick = { id ->
+                        interstitialAdManager.showThenContinue {
+                            navController.navigate("line/$id")
+                        }
+                    },
                 )
             }
             composable("line/{lineId}") { entry ->
@@ -151,7 +211,10 @@ private fun MainScaffold(app: MoonsDreamApp) {
                 )
             }
             composable(MainTab.Tojeong.route) {
-                TojeongScreen(app)
+                TojeongScreen(
+                    app = app,
+                    interstitialAdManager = interstitialAdManager,
+                )
             }
         }
     }

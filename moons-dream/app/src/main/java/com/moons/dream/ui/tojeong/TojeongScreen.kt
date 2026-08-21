@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.moons.dream.MoonsDreamApp
 import com.moons.dream.R
+import com.moons.dream.ads.InterstitialAdManager
 import com.moons.dream.ui.theme.GlassCard
 import com.moons.dream.ui.theme.Mist
 import com.moons.dream.ui.theme.MoonGlow
@@ -36,7 +37,10 @@ import com.moons.dream.ui.theme.moonlightTextFieldColors
 import java.time.LocalDate
 
 @Composable
-fun TojeongScreen(app: MoonsDreamApp) {
+fun TojeongScreen(
+    app: MoonsDreamApp,
+    interstitialAdManager: InterstitialAdManager,
+) {
     val repository = app.container.tojeongRepository
     var yearText by rememberSaveable { mutableStateOf("") }
     var monthText by rememberSaveable { mutableStateOf("") }
@@ -91,27 +95,31 @@ fun TojeongScreen(app: MoonsDreamApp) {
 
                     Button(
                         onClick = {
-                    errorMessage = null
-                    resultCode = null
-                    fortuneText = null
+                            errorMessage = null
 
-                    val year = yearText.toIntOrNull()
-                    val month = monthText.toIntOrNull()
-                    val day = dayText.toIntOrNull()
+                            val year = yearText.toIntOrNull()
+                            val month = monthText.toIntOrNull()
+                            val day = dayText.toIntOrNull()
 
-                    if (year == null || month == null || day == null) {
-                        errorMessage = app.getString(R.string.tojeong_invalid_input)
-                        return@Button
-                    }
+                            if (year == null || month == null || day == null) {
+                                errorMessage = app.getString(R.string.tojeong_invalid_input)
+                                resultCode = null
+                                fortuneText = null
+                                return@Button
+                            }
 
-                    val code = repository.calculate(year, month, day)
-                    if (code == null) {
-                        errorMessage = app.getString(R.string.tojeong_invalid_input)
-                        return@Button
-                    }
+                            val code = repository.calculate(year, month, day)
+                            if (code == null) {
+                                errorMessage = app.getString(R.string.tojeong_invalid_input)
+                                resultCode = null
+                                fortuneText = null
+                                return@Button
+                            }
 
-                    resultCode = code
-                    fortuneText = repository.getFortune(code)
+                            interstitialAdManager.showThenContinue {
+                                resultCode = code
+                                fortuneText = repository.getFortune(code)
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),

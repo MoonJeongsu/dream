@@ -6,29 +6,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.moons.dream.MoonsDreamApp
 import com.moons.dream.R
+import com.moons.dream.ads.InterstitialAdManager
 import com.moons.dream.data.entity.DreamEntity
 import com.moons.dream.ui.theme.GlassCard
 import com.moons.dream.ui.theme.MoonGlow
@@ -50,13 +56,18 @@ class DreamViewModel(
 ) : ViewModel() {
     private val repository = app.container.dreamRepository
 
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
+    /** TextField에만 반영. 타이핑해도 검색/결과는 바뀌지 않음. */
+    private val _inputQuery = MutableStateFlow("")
+    val inputQuery: StateFlow<String> = _inputQuery.asStateFlow()
+
+    /** 돋보기/키보드 검색으로 확정된 쿼리. 이 값으로만 검색. */
+    private val _submittedQuery = MutableStateFlow("")
+    val submittedQuery: StateFlow<String> = _submittedQuery.asStateFlow()
 
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
-    val results: StateFlow<List<DreamEntity>> = _query
+    val results: StateFlow<List<DreamEntity>> = _submittedQuery
         .flatMapLatest { q -> repository.search(q) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -67,16 +78,40 @@ class DreamViewModel(
         }
     }
 
-    fun onQueryChange(value: String) {
-        _query.value = value
+    fun onInputChange(value: String) {
+        _inputQuery.value = value
+    }
+
+    fun submitSearch() {
+        _submittedQuery.value = _inputQuery.value.trim()
     }
 }
 
 @Composable
-fun DreamScreen(viewModel: DreamViewModel) {
-    val query by viewModel.query.collectAsState()
+fun DreamScreen(
+    viewModel: DreamViewModel,
+    interstitialAdManager: InterstitialAdManager,
+) {
+    val inputQuery by viewModel.inputQuery.collectAsState()
+    val submittedQuery by viewModel.submittedQuery.collectAsState()
     val results by viewModel.results.collectAsState()
     val loading by viewModel.loading.collectAsState()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    fun runSearch() {
+        val query = inputQuery.trim()
+        fun finishSearch() {
+            viewModel.submitSearch()
+            keyboardController?.hide()
+            focusManager.clearFocus()
+        }
+        if (query.isBlank()) {
+            finishSearch()
+            return
+        }
+        interstitialAdManager.showThenContinue { finishSearch() }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         MoonlightHeader(
@@ -84,57 +119,69 @@ fun DreamScreen(viewModel: DreamViewModel) {
             subtitle = "밤의 기억 속에 숨은 의미를 찾아보세요",
         )
         OutlinedTextField(
-            value = query,
-            onValueChange = viewModel::onQueryChange,
+            value = inputQuery,
+            onValueChange = viewModel::onInputChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             placeholder = { Text(stringResource(R.string.dream_search_hint)) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = {
+                IconButton(onClick = ::runSearch) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = stringResource(R.string.dream_search_action),
+                    )
+                }
+            },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { runSearch() }),
             shape = RoundedCornerShape(18.dp),
             colors = moonlightTextFieldColors(),
         )
+        DreamAlarmSettingsCard()
 
-        when {
-            loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = MoonGlow)
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = MoonGlow)
+                    }
                 }
-            }
-            query.isBlank() -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.dream_empty_query),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                submittedQuery.isBlank() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dream_empty_query),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
-            results.isEmpty() -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.dream_no_results),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                results.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dream_no_results),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                ) {
-                    items(results, key = { it.id }) { dream ->
-                        DreamResultCard(dream)
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    ) {
+                        items(results, key = { it.id }) { dream ->
+                            DreamResultCard(dream)
+                        }
                     }
                 }
             }

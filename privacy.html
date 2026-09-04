@@ -115,6 +115,7 @@
         앱에 포함된 콘텐츠를 기기 내에서 조회·검색·계산하는 방식으로 제공됩니다.
         광고 게재를 위해 <strong>Google AdMob</strong> 전면 광고가 포함되며,
         광고 표시 시에는 인터넷 연결이 필요합니다.
+        또한 아침 꿈해몽 안내를 위해 <strong>Firebase Cloud Messaging(FCM)</strong> 푸시를 사용할 수 있습니다.
       </p>
     </section>
 
@@ -152,6 +153,11 @@
             <td>전면 광고 표시 시 Google AdMob(Google 모바일 광고) SDK를 통해 수집</td>
           </tr>
           <tr>
+            <td>푸시 알림(FCM)</td>
+            <td>FCM 등록 토큰, 기기·앱 정보, 푸시 구독(토픽) 상태 등 Firebase Cloud Messaging 정책에 따른 정보</td>
+            <td>앱 실행·알림 수신 시 Google Firebase SDK를 통해 처리. 꿈 검색어·생년월일 등은 푸시로 전송하지 않음</td>
+          </tr>
+          <tr>
             <td>고객 문의</td>
             <td>이용자가 문의 시 자발적으로 제공하는 이메일 주소 및 문의 내용</td>
             <td>이용자가 문의 이메일 발송 시</td>
@@ -174,8 +180,9 @@
         <li>꿈해몽 키워드 검색 및 결과 표시</li>
         <li>손금 콘텐츠 목록·상세 조회</li>
         <li>토정비결 생년월일 기반 운세 계산 및 결과 표시</li>
-        <li>앱 내부 검색 DB 초기화, 알림 예약 등 서비스 제공에 필요한 최소 기능 유지</li>
+        <li>앱 내부 검색 DB 초기화, 로컬 알림 예약, Firebase 푸시 수신 등 서비스 제공에 필요한 최소 기능 유지</li>
         <li>Google AdMob을 통한 전면 광고 게재(맞춤형·비맞춤형) 및 광고 수익 정산</li>
+        <li>Firebase Cloud Messaging을 통한 아침 꿈해몽 안내 푸시 발송</li>
         <li>고객 문의 및 분쟁 처리</li>
       </ul>
     </section>
@@ -190,6 +197,7 @@
         <li><strong>검색어·토정비결 입력값:</strong> 앱 실행 중에만 사용되며, 별도로 서버에 저장되지 않습니다. 앱을 종료하면 해당 입력값은 유지되지 않을 수 있습니다.</li>
         <li><strong>앱 내부 DB·설정(기기 로컬):</strong> Android 설정에서 앱 데이터 삭제 또는 앱 삭제 시 제거됩니다. 회사 서버에는 저장되지 않습니다.</li>
         <li><strong>광고 관련 정보:</strong> Google AdMob 정책 및 Google 개인정보처리방침에 따릅니다.</li>
+        <li><strong>푸시(FCM) 관련 정보:</strong> Google Firebase/Cloud Messaging 정책 및 Google 개인정보처리방침에 따릅니다.</li>
         <li><strong>고객 문의:</strong> 문의 처리 완료 후 3년 이내 파기(단, 분쟁·법령상 보존 필요 시 해당 기간 보관)</li>
       </ul>
     </section>
@@ -206,6 +214,7 @@
       </ul>
       <p>
         광고 게재를 위해 Google AdMob이 이용자 기기에서 광고 관련 정보를 수집하는 경우,
+        또는 Firebase가 푸시 전달을 위해 기기 토큰 등을 처리하는 경우,
         이는 회사가 개인정보를 &quot;제공&quot;하는 것이 아니라
         <strong>개인정보 처리 위탁·연동</strong>에 해당하며, 자세한 내용은 아래 6조를 참고해 주세요.
       </p>
@@ -218,8 +227,9 @@
         앱에 포함되어 기기 내에서만 처리되며, 회사 서버로 전송되지 않습니다.
       </p>
       <p>
-        다만, 전면 광고 게재를 위해 Google AdMob을 이용하며,
-        해당 업체가 해외에 소재할 수 있어 광고 관련 정보가 <strong>국외로 이전·처리</strong>될 수 있습니다.
+        다만, 전면 광고 게재를 위해 Google AdMob을,
+        아침 푸시 알림을 위해 Google Firebase(Cloud Messaging)를 이용하며,
+        해당 업체가 해외에 소재할 수 있어 관련 정보가 <strong>국외로 이전·처리</strong>될 수 있습니다.
       </p>
       <table>
         <thead>
@@ -235,13 +245,20 @@
             <td>전면 광고 게재 및 광고 성과 측정</td>
             <td>광고 식별자(Advertising ID 등), 기기·앱 정보, 광고 상호작용 데이터 등(AdMob 정책 범위)</td>
           </tr>
+          <tr>
+            <td>Google LLC (Firebase Cloud Messaging)</td>
+            <td>푸시 알림 전달 및 토픽 구독 관리</td>
+            <td>FCM 등록 토큰, 기기·앱 정보, 푸시 메시지 메타데이터 등(Firebase 정책 범위)</td>
+          </tr>
         </tbody>
       </table>
       <p>
         Google의 개인정보 처리에 관한 자세한 내용은
         <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 개인정보처리방침</a>,
         AdMob 관련 안내는
-        <a href="https://support.google.com/admob/answer/6128543" target="_blank" rel="noopener noreferrer">Google AdMob 데이터 안내</a>를 참고해 주세요.
+        <a href="https://support.google.com/admob/answer/6128543" target="_blank" rel="noopener noreferrer">Google AdMob 데이터 안내</a>,
+        Firebase 관련 안내는
+        <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase 개인정보 보호</a>를 참고해 주세요.
       </p>
       <p>
         Android 기기에서 광고 맞춤설정을 제한하려면 설정 &gt; Google &gt; 광고(또는 개인정보 보호 &gt; 광고)에서

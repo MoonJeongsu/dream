@@ -27,3 +27,10 @@ Thumbs.db
 
 # Cursor / local assets
 .cursor/
+
+# Firebase / Node
+functions/node_modules/
+firebase-debug.log
+firebase-debug.*.log
+*-debug.log
+

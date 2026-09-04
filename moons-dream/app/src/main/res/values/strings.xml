@@ -28,4 +28,8 @@
     <string name="dream_alarm_settings_hint">알림을 누르면 꿈해몽 화면으로 이동합니다. 소리와 진동은 휴대폰 설정을 따르며, 절전 상태에서는 조금 늦을 수 있습니다.</string>
     <string name="dream_alarm_expand">알림 설정 펼치기</string>
     <string name="dream_alarm_collapse">알림 설정 접기</string>
+    <string name="fcm_channel_name">아침 꿈 푸시</string>
+    <string name="fcm_channel_desc">매일 아침 Firebase로 보내 드리는 꿈해몽 안내입니다.</string>
+    <string name="fcm_fallback_title">달빛 비결</string>
+    <string name="fcm_fallback_body">어젯밤 꿈, 잊어버리기 전에 해몽해 보세요.</string>
 </resources>

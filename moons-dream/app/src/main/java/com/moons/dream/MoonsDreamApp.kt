@@ -1,7 +1,6 @@
 package com.moons.dream
 
 import android.app.Application
-import com.google.android.gms.ads.MobileAds
 import com.moons.dream.data.AppContainer
 import com.moons.dream.push.FcmNotificationHelper
 import com.moons.dream.push.FcmTopicManager
@@ -17,6 +16,5 @@ class MoonsDreamApp : Application() {
         FcmNotificationHelper.ensureChannel(this)
         FcmTopicManager.subscribeDailyTopic()
         FcmTopicManager.refreshTokenLog()
-        MobileAds.initialize(this)
     }
 }

@@ -1,5 +1,5 @@
 # R8 / ProGuard — Play Console 난독화·축소·최적화 기준 대응
-# Firebase / Room / Ads AAR consumer rules are applied automatically.
+# Firebase / Room AAR consumer rules are applied automatically.
 
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile
@@ -18,6 +18,8 @@
 -keep @androidx.room.Dao interface * { *; }
 -dontwarn androidx.room.paging.**
 
-# AdMob (official guidance)
--keep class com.google.android.gms.ads.** { *; }
--dontwarn com.google.android.gms.ads.**
+# Cauly
+-keep class com.fsn.cauly.** { *; }
+-keep class com.fsn.** { *; }
+-dontwarn com.fsn.cauly.**
+-dontwarn com.fsn.**

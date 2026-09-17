@@ -14,19 +14,12 @@ android {
         applicationId = "com.moons.dream"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
+        buildConfigField("String", "CAULY_APP_CODE", "\"vfuITBDs\"")
     }
 
     buildTypes {
-        debug {
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-            buildConfigField(
-                "String",
-                "ADMOB_INTERSTITIAL_UNIT_ID",
-                "\"ca-app-pub-3940256099942544/1033173712\"",
-            )
-        }
         release {
             // Play Console: obfuscation / shrinking / optimization ≥ 25%
             isMinifyEnabled = true
@@ -34,12 +27,6 @@ android {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
-            )
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-2337539333759239~5168755098"
-            buildConfigField(
-                "String",
-                "ADMOB_INTERSTITIAL_UNIT_ID",
-                "\"ca-app-pub-2337539333759239/8738821673\"",
             )
         }
     }
@@ -89,10 +76,12 @@ dependencies {
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
 
-    implementation("com.google.android.gms:play-services-ads:24.2.0")
-
     implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+
+    implementation("com.google.android.gms:play-services-ads-identifier:17.0.0")
+    implementation("com.google.android.gms:play-services-appset:16.0.0")
+    implementation("com.fsn.cauly:cauly-sdk:3.5.46")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

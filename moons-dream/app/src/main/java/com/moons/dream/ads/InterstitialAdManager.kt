@@ -2,85 +2,117 @@ package com.moons.dream.ads
 
 import android.app.Activity
 import android.content.Context
-import com.google.android.gms.ads.AdError
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import android.util.Log
+import com.fsn.cauly.CaulyAdInfoBuilder
+import com.fsn.cauly.CaulyInterstitialAd
+import com.fsn.cauly.CaulyInterstitialAdListener
+import com.fsn.cauly.Logger
 import com.moons.dream.BuildConfig
 
 /**
- * 사용자 액션 시 전면 광고.
- * - Debug: Google 테스트 유닛 ID (쿨다운 없음)
- * - Release: 실 유닛 ID + 240초 쿨다운
- * 광고 미준비/실패/쿨다운이면 즉시 [onContinue] 실행.
+ * 사용자 액션 시 카울리 전면.
+ * 버튼에서 요청하고, [onReceiveInterstitialAd]에서 바로 show 한다.
+ * 실패/타임아웃/쿨다운이면 원래 가려던 화면으로 이동.
+ * Debug는 쿨다운 없음. Release는 240초.
  */
 class InterstitialAdManager(
     private val activity: Activity,
-) {
+) : CaulyInterstitialAdListener {
     private val prefs = activity.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private var interstitialAd: InterstitialAd? = null
+    private var interstitialAd: CaulyInterstitialAd? = null
     private var loading = false
     private var pendingAction: (() -> Unit)? = null
 
-    fun preload() {
-        if (activity.isFinishing || activity.isDestroyed) return
-        if (loading || interstitialAd != null) return
-
-        loading = true
-        InterstitialAd.load(
-            activity,
-            BuildConfig.ADMOB_INTERSTITIAL_UNIT_ID,
-            AdRequest.Builder().build(),
-            object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) {
-                    loading = false
-                    interstitialAd = ad
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    loading = false
-                    interstitialAd = null
-                }
-            },
-        )
+    fun initialize() {
+        if (BuildConfig.DEBUG) {
+            Logger.setLogLevel(Logger.LogLevel.Info)
+        }
+        Log.i(TAG, "ads ready appCode=${BuildConfig.CAULY_APP_CODE}")
     }
 
     fun showThenContinue(onContinue: () -> Unit) {
         if (!canShow()) {
             onContinue()
-            preload()
             return
         }
-
-        val ad = interstitialAd
-        if (ad == null) {
+        if (activity.isFinishing || activity.isDestroyed) {
             onContinue()
-            preload()
+            return
+        }
+        if (loading) {
+            Log.i(TAG, "request already in flight")
             return
         }
 
-        interstitialAd = null
         pendingAction = onContinue
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdShowedFullScreenContent() {
-                recordShown()
-            }
-
-            override fun onAdDismissedFullScreenContent() {
-                finishPendingAction()
-                preload()
-            }
-
-            override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                finishPendingAction()
-                preload()
-            }
+        loading = true
+        try {
+            val ad = CaulyInterstitialAd()
+            ad.setAdInfo(CaulyAdInfoBuilder(BuildConfig.CAULY_APP_CODE).build())
+            ad.setInterstialAdListener(this)
+            interstitialAd = ad
+            Log.i(TAG, "request interstitial appCode=${BuildConfig.CAULY_APP_CODE}")
+            ad.requestInterstitialAd(activity)
+        } catch (error: Exception) {
+            loading = false
+            interstitialAd = null
+            Log.w(TAG, "request failed", error)
+            finishPendingAction()
         }
-        ad.show(activity)
+    }
+
+    override fun onReceiveInterstitialAd(ad: CaulyInterstitialAd, isChargeableAd: Boolean) {
+        loading = false
+        Log.i(TAG, "interstitial received chargeable=$isChargeableAd")
+        if (pendingAction == null || activity.isFinishing || activity.isDestroyed) {
+            ad.cancel()
+            interstitialAd = null
+            finishPendingAction()
+            return
+        }
+        try {
+            ad.show()
+            recordShown()
+            Log.i(TAG, "interstitial shown")
+        } catch (error: Exception) {
+            Log.w(TAG, "show failed", error)
+            interstitialAd = null
+            finishPendingAction()
+        }
+    }
+
+    override fun onFailedToReceiveInterstitialAd(
+        ad: CaulyInterstitialAd,
+        errorCode: Int,
+        errorMsg: String,
+    ) {
+        loading = false
+        interstitialAd = null
+        Log.w(TAG, "load failed: $errorCode $errorMsg")
+        finishPendingAction()
+    }
+
+    override fun onClosedInterstitialAd(ad: CaulyInterstitialAd) {
+        Log.i(TAG, "interstitial closed")
+        interstitialAd = null
+        finishPendingAction()
+    }
+
+    override fun onLeaveInterstitialAd(ad: CaulyInterstitialAd) {
+        Log.i(TAG, "interstitial left app")
+    }
+
+    override fun onClickInterstitialAd(ad: CaulyInterstitialAd) {
+        Log.i(TAG, "interstitial clicked")
+    }
+
+    override fun onTimeout(ad: CaulyInterstitialAd, errorMsg: String) {
+        loading = false
+        interstitialAd = null
+        Log.w(TAG, "interstitial timeout: $errorMsg")
+        finishPendingAction()
     }
 
     private fun finishPendingAction() {
@@ -90,10 +122,8 @@ class InterstitialAdManager(
 
     private fun canShow(): Boolean {
         if (BuildConfig.DEBUG) return true
-
         val lastShownAt = prefs.getLong(KEY_LAST_SHOWN_AT, 0L)
         if (lastShownAt <= 0L) return true
-
         val elapsed = System.currentTimeMillis() - lastShownAt
         return elapsed >= COOLDOWN_MS
     }
@@ -105,6 +135,7 @@ class InterstitialAdManager(
     }
 
     companion object {
+        private const val TAG = "DreamAds"
         private const val PREFS_NAME = "moons_dream_ads"
         private const val KEY_LAST_SHOWN_AT = "last_interstitial_shown_at"
         private const val COOLDOWN_MS = 240_000L

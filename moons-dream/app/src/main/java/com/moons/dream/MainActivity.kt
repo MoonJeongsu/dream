@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
         val app = application as MoonsDreamApp
 
         interstitialAdManager = InterstitialAdManager(this)
-        interstitialAdManager.preload()
+        interstitialAdManager.initialize()
 
         NotificationHelper.ensureChannel(this)
         FcmNotificationHelper.ensureChannel(this)

@@ -23,3 +23,13 @@
 -keep class com.fsn.** { *; }
 -dontwarn com.fsn.cauly.**
 -dontwarn com.fsn.**
+
+# Pangle
+-keep class com.bytedance.sdk.** { *; }
+-keep class com.pangle.global.** { *; }
+-dontwarn com.bytedance.sdk.**
+-dontwarn com.pangle.global.**
+
+# Unity Ads
+-keep class com.unity3d.ads.** { *; }
+-dontwarn com.unity3d.ads.**
